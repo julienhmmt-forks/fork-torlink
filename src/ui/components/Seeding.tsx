@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Box, Text, useInput } from "ink";
 import { useStore, useQueueHistory, useSeeds, type SeedFocus } from "../store";
 import { Panel } from "./Panel";
-import { wrapStep, windowStart } from "../move";
+import { pageStep, wrapStep, windowStart, wrappedLines } from "../move";
 import { COLOR, GUTTER, ICON, sourceStyle } from "../theme";
 import { cleanText, formatBytes, formatBytesPerSec, truncate } from "../../util/format";
 import type { SeedItem } from "../../download/types";
@@ -12,6 +12,8 @@ const SIZE_W = 10;
 const STATUS_W = 14;
 const SRC_W = 4;
 const PAUSED = "#7c7785";
+const IDLE_HINT =
+  "Downloads seed automatically when they finish. Press p to pause or resume any of them.";
 
 function glyph(seed: SeedItem | undefined): { icon: string; color: string } {
   if (!seed) return { icon: ICON.done, color: COLOR.good };
@@ -52,9 +54,33 @@ export function Seeding() {
     return () => setSeedFocus(null);
   }, [focusStatus, setSeedFocus]);
 
+  // Summary line: live totals across active seeds, or an invite to start.
+  const seedingCount = queue.seedingCount;
+  let totalUp = 0;
+  let totalPeers = 0;
+  let totalShared = 0;
+  for (const s of seeds.values()) {
+    totalShared += s.uploaded;
+    if (s.status === "seeding") {
+      totalUp += s.uploadSpeed;
+      totalPeers += s.peers;
+    }
+  }
+  const rate = `${ICON.up} ${formatBytesPerSec(totalUp) || "0 B/s"}`;
+  const totals = `  ${ICON.dot}  ${totalPeers} peers  ${ICON.dot}  ${formatBytes(totalShared)} shared back`;
+
+  const panelH = Math.max(5, listRows - 1);
+  // Above the rows the panel holds the summary, a gap and the column header,
+  // and the summary wraps where the panel is narrow. Asking for more rows than
+  // are left makes the layout drop some from the middle.
+  const summaryRows = wrappedLines(seedingCount > 0 ? rate + totals : IDLE_HINT, contentWidth - 4);
+  const rows = Math.max(1, panelH - 3 - summaryRows);
+
   useInput(
     (input, key) => {
-      if (key.upArrow || input === "k") setCursor(wrapStep(clamped, -1, total));
+      const paged = pageStep(key, clamped, total, Math.max(1, rows - 1));
+      if (paged !== undefined) setCursor(paged);
+      else if (key.upArrow || input === "k") setCursor(wrapStep(clamped, -1, total));
       else if (key.downArrow || input === "j") setCursor(wrapStep(clamped, 1, total));
       else if (input === "p") {
         const h = history[clamped];
@@ -76,9 +102,6 @@ export function Seeding() {
     { isActive: focused && total > 0 },
   );
 
-  const panelH = Math.max(5, listRows - 1);
-  const seedingCount = queue.seedingCount;
-
   if (total === 0) {
     return (
       <Panel title="seeding" width={contentWidth} focused={focused} height={panelH}>
@@ -87,19 +110,6 @@ export function Seeding() {
     );
   }
 
-  // Summary line: live totals across active seeds, or an invite to start.
-  let totalUp = 0;
-  let totalPeers = 0;
-  let totalShared = 0;
-  for (const s of seeds.values()) {
-    totalShared += s.uploaded;
-    if (s.status === "seeding") {
-      totalUp += s.uploadSpeed;
-      totalPeers += s.peers;
-    }
-  }
-
-  const rows = Math.max(1, panelH - 2);
   const start = windowStart(clamped, total, rows);
   const visible = history.slice(start, start + rows);
 
@@ -114,11 +124,11 @@ export function Seeding() {
       <Box>
         {seedingCount > 0 ? (
           <Text color={COLOR.good}>
-            {ICON.up} {formatBytesPerSec(totalUp) || "0 B/s"}
-            <Text dimColor>{`  ${ICON.dot}  ${totalPeers} peers  ${ICON.dot}  ${formatBytes(totalShared)} shared back`}</Text>
+            {rate}
+            <Text dimColor>{totals}</Text>
           </Text>
         ) : (
-          <Text dimColor>Downloads seed automatically when they finish. Press p to pause or resume any of them.</Text>
+          <Text dimColor>{IDLE_HINT}</Text>
         )}
       </Box>
 

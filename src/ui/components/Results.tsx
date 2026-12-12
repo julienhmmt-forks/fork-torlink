@@ -8,7 +8,7 @@ import { Panel } from "./Panel";
 import { Rule } from "./Rule";
 import { useConcurrentSearch } from "../hooks/useConcurrentSearch";
 import { getSource, SOURCES } from "../../sources/registry";
-import { stickCursor, wrapStep, windowStart, resultsPanelOuter } from "../move";
+import { pageStep, stickCursor, wrapStep, windowStart, resultsPanelOuter } from "../move";
 import { sortResults, nextSort, sortLabel, sortArrow, type Sort, type SortField } from "../sort";
 import { filterResults } from "../filter";
 import { COLOR, GUTTER, ICON, sourceStyle } from "../theme";
@@ -242,6 +242,7 @@ export function Results() {
 
   useInput(
     (input, key) => {
+      const paged = pageStep(key, clamped, results.length, pageJump);
       if (input === "/") {
         setMode("search");
         return;
@@ -261,10 +262,8 @@ export function Results() {
         return;
       } else if (key.downArrow || input === "j") {
         moveTo(wrapStep(clamped, 1, results.length));
-      } else if (key.pageUp) {
-        moveTo(Math.max(0, clamped - pageJump));
-      } else if (key.pageDown) {
-        moveTo(Math.min(results.length - 1, clamped + pageJump));
+      } else if (paged !== undefined) {
+        moveTo(paged);
       } else if (key.return) {
         const r = results[clamped];
         if (r) {

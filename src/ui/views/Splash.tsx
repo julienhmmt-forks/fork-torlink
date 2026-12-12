@@ -1,8 +1,11 @@
-import { Box, Text, useInput, useStdin } from "ink";
+import { useState } from "react";
+import { Box, Text, useInput, useStdin, useStdout } from "ink";
 import { Logo } from "../components/Logo";
+import { Snowfall } from "../components/Snow";
 import { UpdateBanner } from "../components/UpdateBanner";
 import { SearchBar } from "../components/SearchBar";
 import { LOGO_WIDTH } from "../logo";
+import { isSnowSeason } from "../snow";
 import { useStore } from "../store";
 import { sourcesByGroup } from "../../sources/registry";
 import { COLOR, ICON } from "../theme";
@@ -15,8 +18,11 @@ export function Splash({
   updateVersion,
   recovered,
 }: { updateVersion?: string | null; recovered?: boolean } = {}) {
-  const { submitQuery, quitAll, cols, rows } = useStore();
+  const { submitQuery, quitAll, cols, rows, config } = useStore();
   const { isRawModeSupported } = useStdin();
+  const { stdout } = useStdout();
+  // Settled once per visit: the content must not remount under the search box.
+  const [snowing] = useState(() => config.seasonal !== false && stdout.isTTY && isSnowSeason());
 
   useInput(
     (input, key) => {
@@ -27,14 +33,10 @@ export function Splash({
 
   const showLogo = cols >= LOGO_WIDTH + 2;
   const barWidth = Math.max(24, Math.min(cols - 6, 62));
+  const height = Math.max(1, rows - 1);
 
-  return (
-    <Box
-      height={Math.max(1, rows - 1)}
-      flexDirection="column"
-      justifyContent="center"
-      alignItems="center"
-    >
+  const content = (
+    <>
       <UpdateBanner latest={updateVersion ?? null} />
       {recovered ? (
         <Text dimColor>{`↻ recovered from a crashed start · downloads paused`}</Text>
@@ -75,6 +77,18 @@ export function Splash({
           <Text dimColor> quit</Text>
         </Text>
       </Box>
+    </>
+  );
+
+  return (
+    <Box height={height} flexDirection="column" justifyContent="center" alignItems="center">
+      {snowing ? (
+        <Snowfall cols={cols} rows={height} clear={barWidth}>
+          {content}
+        </Snowfall>
+      ) : (
+        content
+      )}
     </Box>
   );
 }

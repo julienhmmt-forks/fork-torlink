@@ -140,6 +140,15 @@ describe("loadConfig", () => {
       expect((await loadConfig()).corners).toBeUndefined();
     }
   });
+
+  it("turns the seasonal splash off only for a plain false", async () => {
+    await writeConfig({ seasonal: false });
+    expect((await loadConfig()).seasonal).toBe(false);
+    for (const written of [true, "false", 0, null]) {
+      await writeConfig({ seasonal: written });
+      expect((await loadConfig()).seasonal).toBeUndefined();
+    }
+  });
 });
 
 describe("saveConfig", () => {

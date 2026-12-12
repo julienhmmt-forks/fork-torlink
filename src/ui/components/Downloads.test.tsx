@@ -153,3 +153,22 @@ describe("Downloads and a private torrent its tracker turned down", () => {
     expect(u.frame().split("tracker returned").length).toBe(2);
   });
 });
+
+describe("Downloads page keys", () => {
+  it("End and Home jump to the last and first row, and a page stops at the end", async () => {
+    const u = mount();
+    await vi.waitFor(() => expect(u.frame()).toContain("Recently downloaded  (3)"));
+    u.press("\u001b[F"); // End
+    await vi.waitFor(() => expect(lineWith(u, "arch linux")).toContain("❯"));
+
+    u.press("\u001b[6~"); // PgDn on the last row has nowhere to go, and does not wrap
+    await tick();
+    expect(lineWith(u, "arch linux")).toContain("❯");
+
+    u.press("\u001b[5~"); // PgUp
+    await vi.waitFor(() => expect(lineWith(u, "arch linux")).not.toContain("❯"));
+
+    u.press("\u001b[H"); // Home
+    await vi.waitFor(() => expect(lineWith(u, "fedora workstation")).toContain("❯"));
+  });
+});

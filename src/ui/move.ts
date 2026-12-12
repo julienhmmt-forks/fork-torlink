@@ -20,6 +20,53 @@ export function wrapStep(current: number, delta: number, length: number): number
   return (((current + delta) % length) + length) % length;
 }
 
+/**
+ * Where PgUp, PgDn, Home or End takes the cursor, or undefined for any other
+ * key. These stop at the ends instead of wrapping, so a page never lands on
+ * rows the user has not passed.
+ */
+export function pageStep(
+  key: { pageUp: boolean; pageDown: boolean; home: boolean; end: boolean },
+  current: number,
+  length: number,
+  page: number,
+): number | undefined {
+  const last = Math.max(0, length - 1);
+  if (key.home) return 0;
+  if (key.end) return last;
+  if (key.pageUp) return Math.max(0, current - page);
+  if (key.pageDown) return Math.min(last, current + page);
+  return undefined;
+}
+
+/**
+ * How many lines Ink wraps text to in a box this wide. Ink breaks between
+ * words and keeps the spaces, so dividing the length by the width comes up
+ * short.
+ */
+export function wrappedLines(text: string, width: number): number {
+  const w = Math.max(1, width);
+  let lines = 1;
+  let len = 0;
+  text.split(" ").forEach((word, i) => {
+    if (i > 0) {
+      if (len >= w) {
+        lines++;
+        len = 0;
+      }
+      len++;
+    }
+    if (len > 0 && len + word.length > w) {
+      lines++;
+      len = 0;
+    }
+    // A word wider than the box is cut across lines.
+    lines += Math.floor(Math.max(0, word.length - 1) / w);
+    len = word.length > w ? ((word.length - 1) % w) + 1 : len + word.length;
+  });
+  return lines;
+}
+
 export function windowStart(cursor: number, total: number, height: number): number {
   if (total <= height) return 0;
   const half = Math.floor(height / 2);

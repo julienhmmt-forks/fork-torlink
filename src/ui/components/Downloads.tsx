@@ -3,7 +3,7 @@ import { Box, Text, useInput } from "ink";
 import { useStore, useQueueItems, useQueueHistory, type DownloadFocus } from "../store";
 import { Panel } from "./Panel";
 import { ProgressBar } from "./ProgressBar";
-import { wrapStep, windowStart } from "../move";
+import { pageStep, wrapStep, windowStart } from "../move";
 import { COLOR, GUTTER, ICON, sourceStyle } from "../theme";
 import {
   cleanText,
@@ -69,9 +69,15 @@ export function Downloads() {
   const inActive = clamped < active.length;
   const recentCursor = clamped - active.length;
 
+  // Rows a page key moves by: set once the layout below knows how many of the
+  // cursor's section fit, and read when a key arrives, after this render.
+  let page = 1;
+
   useInput(
     (input, key) => {
-      if (key.upArrow || input === "k") setCursor(wrapStep(clamped, -1, total));
+      const paged = pageStep(key, clamped, total, page);
+      if (paged !== undefined) setCursor(paged);
+      else if (key.upArrow || input === "k") setCursor(wrapStep(clamped, -1, total));
       else if (key.downArrow || input === "j") setCursor(wrapStep(clamped, 1, total));
       else if (input === "f") queue.retryFailed();
       else if (input === "e") {
@@ -151,6 +157,7 @@ export function Downloads() {
     maxRecent = Math.max(1, budget - maxActive * ROWS_PER_ACTIVE);
   }
 
+  page = Math.max(1, (inActive ? maxActive : maxRecent) - 1);
   const activeStart = windowStart(inActive ? clamped : 0, active.length, maxActive);
   const activeVisible = active.slice(activeStart, activeStart + maxActive);
   const recentStart = windowStart(inActive ? 0 : recentCursor, recent.length, maxRecent);

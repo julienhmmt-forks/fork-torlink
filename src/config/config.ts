@@ -9,6 +9,9 @@ export interface Config {
   // Written by hand: "square" draws every box with square corners, for anyone
   // whose other terminal apps do. Left out, the corners stay round.
   corners?: "square";
+  // Written by hand: false keeps the splash plain all year. Left out, it
+  // follows the season (snow in December).
+  seasonal?: false;
 }
 
 export const defaultConfig: Config = {
@@ -39,6 +42,7 @@ export async function loadConfig(): Promise<Config> {
     if (typeof corners === "string" && corners.trim().toLowerCase() === "square") {
       cfg.corners = "square";
     }
+    if (parsed.seasonal === false) cfg.seasonal = false;
     return cfg;
   } catch {
     return { ...defaultConfig, trackers: [] };

@@ -80,7 +80,23 @@ if (process.env.TORLINK_NO_WEBRTC) {
   }
 }
 
-import('./index.js').catch(function (err) {
-  process.stderr.write(String((err && err.message) || err) + '\n');
-  process.exit(1);
-});
+// React and Ink choose their build by NODE_ENV as they load, and nothing sets
+// it for someone who just runs torlnk. The development build is the slower
+// one, and it records performance entries on every render that Node holds for
+// the life of the process. So they are loaded here under production, ahead of
+// the app that imports them, and the variable is put back before the app
+// runs: whatever torlink starts would otherwise inherit it, and npm under
+// production leaves out the dev dependencies torlnk update builds with.
+var nodeEnv = process.env.NODE_ENV;
+process.env.NODE_ENV = 'production';
+
+Promise.all([import('react'), import('react/jsx-runtime'), import('ink')])
+  .then(function () {
+    if (nodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = nodeEnv;
+    return import('./index.js');
+  })
+  .catch(function (err) {
+    process.stderr.write(String((err && err.message) || err) + '\n');
+    process.exit(1);
+  });

@@ -48,7 +48,7 @@ flags
 more
   torlnk help <command>    search, seed, watch, serve or files in detail
   torlnk help network      binding to a VPN or interface
-  torlnk help config       your own indexers, square corners
+  torlnk help config       your own indexers, square corners, seasonal splash
 `;
 
 // Rows that several commands share, written once.
@@ -195,6 +195,7 @@ bound to an interface
   ${configFile}
   edits                    apply on the next start
   "corners": "square"      square box corners in the TUI, in place of round
+  "seasonal": false        a plain splash all year, no snow in December
   "indexers": [...]        your own search feeds, beside the built-in sources
                            in the TUI and torlnk search
 
